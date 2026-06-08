@@ -1,647 +1,978 @@
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
-import { motion, useScroll, useSpring } from "framer-motion";
-import { PlayCircle, ArrowDown, PauseCircle, RotateCcw } from "lucide-react";
-import AudioOrchestrator from "@/components/AudioOrchestrator";
-import MediaAsset from "@/components/MediaAsset";
-import ContextModal from "@/components/ContextModal";
-import DualTimelineBackground from "@/components/DualTimelineBackground";
-import ActNavSidebar from "@/components/ActNavSidebar";
-import TypewriterText from "@/components/TypewriterText";
-import SectionProgress from "@/components/SectionProgress";
-import TextCarousel from "@/components/TextCarousel";
-import FireflyTracker from "@/components/FireflyTracker";
-import ExpandableText from "@/components/ExpandableText";
-import PhotoCarousel from "@/components/PhotoCarousel";
-import SplitPathSlider from "@/components/SplitPathSlider";
+import { 
+  Flame, 
+  Wind, 
+  Sun, 
+  Droplet, 
+  ShieldCheck, 
+  Activity, 
+  Menu, 
+  X, 
+  AlertTriangle,
+  Leaf,
+  CloudLightning,
+  ChevronRight,
+  Gauge
+} from "lucide-react";
 
-// Helper component for fade+lift reveal on scroll
-function ViewportReveal({
-  children,
-  id,
-  delay = 0,
-}: {
-  children: React.ReactNode;
-  id: string;
-  delay?: number;
-}) {
-  return (
-    <motion.div
-      id={id}
-      initial={{ y: 30, scale: 0.97, opacity: 0 }}
-      whileInView={{ y: 0, scale: 1, opacity: 1 }}
-      viewport={{ once: false, margin: "-10%" }}
-      transition={{ type: "spring", stiffness: 100, damping: 22, delay }}
-      className="w-full h-full"
-    >
-      {children}
-    </motion.div>
-  );
-}
+export default function AcidRainPortal() {
+  // Navigation State
+  const [activeTab, setActiveTab] = useState<"home" | "impact" | "reach" | "solutions">("home");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [scrollYPercent, setScrollYPercent] = useState(0);
 
-// Italic stage marker
-function StageMarker({ text }: { text: string }) {
-  return (
-    <p className="text-sm text-zinc-500 italic font-sans leading-relaxed border-l-2 border-white/10 pl-4">
-      {text}
-    </p>
-  );
-}
+  // Section 1: pH Laboratory State
+  const [ph, setPh] = useState(7.0);
+  const [phIons, setPhIons] = useState<{ id: number; size: number; left: number; delay: number; duration: number; randX: number }[]>([]);
 
-// Small interplay caption below media
-function InterplayCaption({ text }: { text: string }) {
-  return (
-    <p className="text-[11px] text-zinc-600 font-sans tracking-wide mt-3 px-1 text-center">
-      {text}
-    </p>
-  );
-}
+  // Section 2: Ecosystem Decay Slider State
+  const [ecoSlider, setEcoSlider] = useState(50);
 
-function ClickPrompt() {
-  return (
-    <p className="text-[10px] text-zinc-500 uppercase tracking-widest font-sans font-bold text-center mt-2">
-      [ Click any asset to reveal its rationale ]
-    </p>
-  );
-}
+  // Section 3: Wind Simulator State
+  const [windStrength, setWindStrength] = useState<"none" | "moderate" | "gale">("none");
+  const [windStreaks, setWindStreaks] = useState<{ id: number; top: number; delay: number; duration: number; width: number; randY: number }[]>([]);
 
-interface AssetConfig {
-  id: string;
-  title: string;
-  rationale: string;
-  mediaType: "image" | "video";
-  mediaSrc: string;
-  alt: string;
-}
+  // Section 4: Energy Switcher State
+  const [energySource, setEnergySource] = useState<"fossil" | "clean">("fossil");
+  const [skyParticles, setSkyParticles] = useState<{ id: number; size?: number; left: number; delay: number; duration: number; randX: number; type: "smoke" | "leaf" }[]>([]);
 
-const ACT_IDS = ["hero-canvas", "act-I-section", "act-II-section", "act-III-section"];
+  // Track scrolling for global progress indicator
+  useEffect(() => {
+    const handleScroll = () => {
+      const winScroll = window.scrollY;
+      const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const scrolled = height > 0 ? (winScroll / height) * 100 : 0;
+      setScrollYPercent(scrolled);
+    };
 
-export default function Home() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 150,
-    damping: 25,
-    restDelta: 0.001,
-  });
+    window.addEventListener("scroll", handleScroll);
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
-  // Firefly toggle state
-  const [fireflyOn, setFireflyOn] = useState(true);
-  
-  // Master Audio state
-  const masterAudioRef = useRef<HTMLAudioElement | null>(null);
-  const [isMasterAudioPlaying, setIsMasterAudioPlaying] = useState(false);
+  // Sync state changes with location hash for back/forward routing support
+  useEffect(() => {
+    const handleHash = () => {
+      const hash = window.location.hash.replace("#/", "");
+      if (["home", "impact", "reach", "solutions"].includes(hash)) {
+        setActiveTab(hash as any);
+      }
+    };
+    window.addEventListener("hashchange", handleHash);
+    handleHash();
+    return () => window.removeEventListener("hashchange", handleHash);
+  }, []);
 
-  const toggleMasterAudio = () => {
-    if (!masterAudioRef.current) return;
-    if (isMasterAudioPlaying) {
-      masterAudioRef.current.pause();
-      setIsMasterAudioPlaying(false);
+  const navigateTo = (tab: "home" | "impact" | "reach" | "solutions") => {
+    setActiveTab(tab);
+    window.location.hash = `#/${tab}`;
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  };
+
+  // Generate pH scale particles
+  useEffect(() => {
+    let count = 0;
+    if (ph < 4.0) count = 35;
+    else if (ph >= 4.0 && ph < 5.0) count = 18;
+    else if (ph >= 5.0 && ph < 5.6) count = 8;
+    else if (ph >= 5.6 && ph <= 6.0) count = 3;
+    else if (ph > 6.0 && ph <= 8.0) count = 1;
+    else count = 5; // Alkaline
+
+    const particles = Array.from({ length: count }).map((_, i) => ({
+      id: i,
+      size: Math.random() * 20 + 8,
+      left: Math.random() * 100,
+      delay: Math.random() * 2,
+      duration: Math.random() * 2 + 2,
+      randX: Math.random() * 60 - 30
+    }));
+    setPhIons(particles);
+  }, [ph]);
+
+  // Generate Wind streaks
+  useEffect(() => {
+    if (windStrength === "none") {
+      setWindStreaks([]);
+      return;
+    }
+
+    const duration = windStrength === "moderate" ? 2.5 : 1.2;
+    const count = windStrength === "moderate" ? 12 : 28;
+
+    const generateStreaks = () => {
+      return Array.from({ length: count }).map((_, i) => ({
+        id: Math.random() + i,
+        top: Math.random() * 80 + 10,
+        delay: Math.random() * 1.5,
+        duration,
+        width: Math.random() * 120 + 60,
+        randY: Math.random() * 40 - 20
+      }));
+    };
+
+    setWindStreaks(generateStreaks());
+    const timer = setInterval(() => {
+      setWindStreaks(prev => [...prev.slice(-count), ...generateStreaks().slice(0, 5)]);
+    }, duration * 1000);
+
+    return () => clearInterval(timer);
+  }, [windStrength]);
+
+  // Generate Energy Switcher particles (Smoke vs Leaves)
+  useEffect(() => {
+    const count = energySource === "fossil" ? 22 : 12;
+    const type = energySource === "fossil" ? "smoke" : "leaf";
+
+    const generateParticles = () => {
+      return Array.from({ length: count }).map((_, i) => ({
+        id: Math.random() + i,
+        size: type === "smoke" ? Math.random() * 60 + 30 : undefined,
+        left: Math.random() * 95,
+        delay: Math.random() * 2,
+        duration: type === "smoke" ? Math.random() * 3 + 3 : Math.random() * 3 + 2,
+        randX: Math.random() * 80 - 40,
+        type: type as "smoke" | "leaf"
+      }));
+    };
+
+    setSkyParticles(generateParticles());
+    const intervalTime = energySource === "fossil" ? 1500 : 1800;
+    const timer = setInterval(() => {
+      setSkyParticles(prev => [...prev.slice(-count), ...generateParticles().slice(0, 4)]);
+    }, intervalTime);
+
+    return () => clearInterval(timer);
+  }, [energySource]);
+
+  // Get dynamic pH panel styling
+  const getPhStyles = () => {
+    if (ph < 4.0) {
+      return {
+        bg: "bg-red-950/20 border-red-500/30",
+        text: "text-red-400",
+        title: "Severe Acid Rain (Extremely Dangerous)",
+        desc: "Highly toxic to ecosystems. Fish eggs die instantly, tree protective leaf cuticles melt, and heavy metals leach into soils."
+      };
+    } else if (ph >= 4.0 && ph < 5.0) {
+      return {
+        bg: "bg-orange-950/20 border-orange-500/30",
+        text: "text-orange-400",
+        title: "Acid Rain (Harmful to Environment)",
+        desc: "Lakes begin to lose biodiversity. Microorganisms die off, and trees face nutrient deficiency due to acid leaching."
+      };
+    } else if (ph >= 5.0 && ph < 5.6) {
+      return {
+        bg: "bg-yellow-950/20 border-yellow-500/30",
+        text: "text-yellow-400",
+        title: "Elevated Acidity",
+        desc: "Marginally below normal rain pH. Sensitive aquatic insects like mayflies start to disappear from lakes."
+      };
+    } else if (ph >= 5.6 && ph <= 6.0) {
+      return {
+        bg: "bg-slate-900/60 border-slate-800",
+        text: "text-lime-400",
+        title: "Normal Atmospheric Rain (pH 5.6)",
+        desc: "Clean rain is slightly acidic because carbon dioxide in the air naturally dissolves into it, forming mild carbonic acid."
+      };
+    } else if (ph > 6.0 && ph <= 8.0) {
+      return {
+        bg: "bg-slate-900/60 border-slate-800",
+        text: "text-emerald-400",
+        title: "Neutral Water (pH 7.0)",
+        desc: "Healthy stream water, rivers, and tap water sit in this range, providing optimal conditions for life."
+      };
     } else {
-      masterAudioRef.current.play();
-      setIsMasterAudioPlaying(true);
+      return {
+        bg: "bg-blue-950/20 border-blue-500/30",
+        text: "text-blue-400",
+        title: "Alkaline Water",
+        desc: "High pH scale. Common for ocean water (pH 8.1) or cleaning agents like ammonia. Unnatural for precipitation."
+      };
     }
   };
 
-  const resetMasterAudio = () => {
-    if (!masterAudioRef.current) return;
-    masterAudioRef.current.pause();
-    masterAudioRef.current.currentTime = 0;
-    setIsMasterAudioPlaying(false);
-  };
-
-  // Keyboard navigation
-  useEffect(() => {
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        e.preventDefault();
-        const currentScroll = window.scrollY + window.innerHeight / 2;
-        const sections = ACT_IDS.map((id) => {
-          const el = document.getElementById(id);
-          return el ? { id, top: el.getBoundingClientRect().top + window.scrollY } : null;
-        }).filter(Boolean) as { id: string; top: number }[];
-        let targetId: string | null = null;
-        if (e.key === "ArrowDown") {
-          const next = sections.find((s) => s.top > currentScroll);
-          targetId = next?.id ?? sections[sections.length - 1].id;
-        } else {
-          const prev = [...sections].reverse().find((s) => s.top < currentScroll - 50);
-          targetId = prev?.id ?? sections[0].id;
-        }
-        if (targetId) document.getElementById(targetId)?.scrollIntoView({ behavior: "smooth" });
-      }
-      if (e.key === " " && (e.target as HTMLElement).tagName !== "INPUT") {
-        e.preventDefault();
-        for (const btnId of ["play-btn-act-1", "play-btn-act-2", "play-btn-act-3"]) {
-          const el = document.getElementById(btnId);
-          if (el) {
-            const rect = el.getBoundingClientRect();
-            if (rect.top > 0 && rect.bottom < window.innerHeight + 300) {
-              el.click();
-              break;
-            }
-          }
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKey);
-    return () => window.removeEventListener("keydown", handleKey);
-  }, []);
-
-  const [selectedAsset, setSelectedAsset] = useState<AssetConfig | null>(null);
-
-  const assetsMap: Record<string, AssetConfig> = {
-    "Cinematic_mm_film_style_A_s.mp4": {
-      id: "Cinematic_mm_film_style_A_s.mp4",
-      title: "The Institutional Facade",
-      rationale:
-        "I chose this video of a vintage car moving blindly toward a looming, locked institutional building in the mist because it physically represents our early journeys in life. We move down paths made by outside systems before we even understand who we are or where we are going.",
-      mediaType: "video",
-      mediaSrc: "/videos/Cinematic_mm_film_style_A_s.mp4",
-      alt: "Vintage car driving into a locked institutional gate in the mist.",
-    },
-    "IMG_4006": {
-      id: "IMG_4006",
-      title: "Predetermined Pathway",
-      rationale:
-        "I chose this photo of an empty street because it was taken from a very low angle right on the ground. This viewpoint forces your eyes to look straight down the yellow line toward a fixed point on the horizon. It represents how our early lives can feel completely set up for us. It feels like there is only one straight path we are allowed to walk down, and we can't see what's off to the sides.",
-      mediaType: "image",
-      mediaSrc: "/images/IMG_4006.jpg",
-      alt: "Low-angle street view forcing eyes to a fixed horizon point.",
-    },
-    "IMG_4023": {
-      id: "IMG_4023",
-      title: "Institutional Ledgers",
-      rationale:
-        "I chose this photo of my swim instructor manuals, progress sheets, and markers because it connects directly to the book. In the novel, the clones are constantly tracked, graded, and checked by the guardians. This photo shows how real-world systems do the exact same thing. We are constantly being tested, categorized, and valued based on how well we follow a manual or a rubric, rather than who we are as people.",
-      mediaType: "image",
-      mediaSrc: "/images/IMG_4023.jpg",
-      alt: "Swim instructor manuals and graded progress sheets.",
-    },
-    "High_end_cinematic_macro_cinem.mp4": {
-      id: "High_end_cinematic_macro_cinem.mp4",
-      title: "The Fracture",
-      rationale:
-        "I chose this macro cinematic video of a mirror cleanly cracking across a human eye reflection to represent the painful shock of self-awareness. It is the precise moment when the illusions of childhood break, forcing you to look at reality clearly for the first time.",
-      mediaType: "video",
-      mediaSrc: "/videos/High_end_cinematic_macro_cinem.mp4",
-      alt: "Cinematic close-up of fracturing digital textures.",
-    },
-    "IMG_4013": {
-      id: "IMG_4013",
-      title: "Shadowed Identity",
-      rationale:
-        "I chose this photo because it's a very dark, shadowed self-portrait in a mirror where you can barely see my face. This represents the feeling of losing your identity when you realize you are just a number in a system. The darkness shows the confusion and the chilling feeling of looking at yourself and wondering who you actually are once the illusions are gone.",
-      mediaType: "image",
-      mediaSrc: "/images/IMG_4013.jpg",
-      alt: "Dark shadowed self-portrait where the face is barely visible.",
-    },
-    "image0": {
-      id: "image0",
-      title: "Entrapment Portals",
-      rationale:
-        "I took this photo of a hallway with closed doors at a tilted, crooked angle. I chose it because the tilted view makes you feel uneasy and uncomfortable just looking at it. The long line of closed white doors represents feeling trapped and locked out of choices. It shows that the path we are walking down has walls on both sides and no easy exits.",
-      mediaType: "image",
-      mediaSrc: "/images/image0.jpg",
-      alt: "Tilted hallway of closed white doors.",
-    },
-    "IMG_3986.MP4": {
-      id: "IMG_3986.MP4",
-      title: "Letting Go",
-      rationale:
-        "This video shows two hands holding together tightly before they slowly and smoothly drift apart. I used this because it is a simple, powerful symbol of time running out. It shows how hard it is to hold onto the people we care about when life or outside systems inevitably force us apart. It represents the beautiful but sad reality of trying to stay connected as things fade away.",
-      mediaType: "video",
-      mediaSrc: "/videos/IMG_3986.MP4",
-      alt: "Two hands holding then drifting apart.",
-    },
-    "IMG_4012": {
-      id: "IMG_4012",
-      title: "Grip of Agency",
-      rationale:
-        "This is a super close-up photo of a hand squeezing a metal key tightly. I chose this because a key represents access, control, and ownership. Squeezing it as hard as possible shows the human urge to hold onto your own personal power and agency, refusing to let go of the things that make you an individual.",
-      mediaType: "image",
-      mediaSrc: "/images/IMG_4012.jpg",
-      alt: "Hand squeezing a metal key tightly.",
-    },
-    "IMG_4024": {
-      id: "IMG_4024",
-      title: "Looking Outward",
-      rationale:
-        "This photo shows a person standing inside a dark room with their hands pressed against a bright window screen, looking outside at nature. I chose this because the window frame acts like a physical border. It represents being physically trapped inside a boundary, but mentally looking outward toward freedom. It shows that even if you are confined, your inner mind is still looking out at a bigger world.",
-      mediaType: "image",
-      mediaSrc: "/images/IMG_4024.jpg",
-      alt: "Person pressing hands against a window screen looking outward.",
-    },
-  };
-
-  const openAssetModal = (key: string) => {
-    const config = assetsMap[key];
-    if (config) setSelectedAsset(config);
-  };
+  const phStyles = getPhStyles();
+  const intensity = Math.pow(10, 5.6 - ph);
 
   return (
-    <div className="relative w-full min-h-screen bg-[#121212] text-zinc-100 overflow-x-hidden font-sans selection:bg-white/20 selection:text-white">
-      {/* Top scroll progress bar */}
-      <motion.div
-        id="scroll-progress"
-        className="fixed top-0 left-0 right-0 h-[3px] bg-white origin-left z-50 shadow-md shadow-white/20"
-        style={{ scaleX }}
-      />
+    <div className="bg-slate-950 text-slate-100 font-sans selection:bg-lime-400/20 selection:text-lime-400 min-h-screen flex flex-col overflow-x-hidden">
+      
+      {/* Global Scroll Progress Indicator */}
+      <div 
+        id="scroll-indicator" 
+        className="fixed top-0 left-0 h-1 bg-gradient-to-r from-teal-500 via-lime-400 to-red-500 z-50 transition-all duration-100"
+        style={{ width: `${scrollYPercent}%` }}
+      ></div>
 
-      {/* Ambient Firefly Tracker */}
-      <FireflyTracker visible={fireflyOn} />
+      {/* Header Navigation */}
+      <header className="sticky top-0 z-40 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/80 transition-all duration-300">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+          
+          {/* Logo */}
+          <button onClick={() => navigateTo("home")} className="flex items-center gap-3 group text-left">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-500 via-orange-500 to-lime-400 flex items-center justify-center shadow-lg shadow-red-500/10 group-hover:scale-105 transition-transform duration-300">
+              <Droplet className="h-5 w-5 text-slate-950 fill-slate-950" />
+            </div>
+            <div>
+              <span className="font-display font-bold text-lg tracking-wider text-slate-100 uppercase block">Acid Rain</span>
+              <span className="block text-[10px] text-slate-400 font-medium uppercase tracking-widest -mt-1">Eco-Impact Portal</span>
+            </div>
+          </button>
 
-      {/* Firefly ON/OFF Toggle */}
-      <button
-        onClick={() => setFireflyOn((v) => !v)}
-        className={`fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-sans font-bold uppercase tracking-widest border transition-all duration-300 ${
-          fireflyOn
-            ? "border-[rgba(255,179,0,0.4)] bg-[rgba(255,179,0,0.08)] text-[rgba(255,179,0,0.9)] shadow-[0_0_12px_rgba(255,179,0,0.2)]"
-            : "border-white/10 bg-white/5 text-zinc-500"
-        }`}
-        aria-label="Toggle firefly particle"
-      >
-        <span
-          className={`w-2 h-2 rounded-full transition-colors duration-300 ${
-            fireflyOn ? "bg-[rgba(255,179,0,0.9)]" : "bg-zinc-600"
-          }`}
-        />
-        Firefly: {fireflyOn ? "ON" : "OFF"}
-      </button>
+          {/* Desktop Nav */}
+          <nav className="hidden md:flex items-center bg-slate-900/60 p-1.5 rounded-full border border-slate-800">
+            {(["home", "impact", "reach", "solutions"] as const).map(tab => (
+              <button
+                key={tab}
+                onClick={() => navigateTo(tab)}
+                className={`px-5 py-2.5 rounded-full text-sm font-medium tracking-wide uppercase transition-all duration-300 ${
+                  activeTab === tab 
+                    ? "bg-slate-800 text-lime-400 border border-lime-400/20 shadow-md shadow-lime-400/5" 
+                    : "text-slate-400 hover:text-slate-200"
+                }`}
+              >
+                {tab === "home" ? "Home & Overview" : tab === "impact" ? "Environmental Impact" : tab === "reach" ? "Global Reach" : "Health & Solutions"}
+              </button>
+            ))}
+          </nav>
 
-      {/* Film Grain */}
-      <div className="film-grain" aria-hidden="true" />
+          {/* Mobile Menu Button */}
+          <button 
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)} 
+            className="md:hidden p-2 text-slate-400 hover:text-white focus:outline-none"
+            aria-label="Toggle Menu"
+          >
+            {mobileMenuOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+          </button>
+        </div>
 
-      <DualTimelineBackground />
-      <ActNavSidebar />
-
-      {/* Keyboard hint */}
-      <div className="fixed bottom-6 left-6 z-40 pointer-events-none hidden md:flex">
-        <span className="text-[8px] uppercase tracking-widest text-zinc-700 font-sans">
-          ↑↓ Navigate · Space Play
-        </span>
-      </div>
-
-      {/* Text Carousel pinned to top */}
-      <div className="fixed top-0 left-0 right-0 z-40 pt-[3px]">
-        <TextCarousel />
-      </div>
-
-      <main className="relative w-full z-10 pt-10">
-
-        {/* HERO */}
-        <section
-          id="hero-canvas"
-          className="relative w-full h-screen flex flex-col items-center justify-center text-center overflow-hidden"
-        >
-          <div className="absolute inset-0 opacity-20 pointer-events-none">
-            <video
-              className="absolute inset-0 w-full h-full object-cover"
-              src="/videos/Cinematic_mm_film_style_A_s.mp4"
-              muted autoPlay loop playsInline
-            />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#121212]/30 via-transparent to-[#121212]" />
-          </div>
-
-          <div className="max-w-4xl flex flex-col items-center z-10 px-6">
-            <ViewportReveal id="hero-reveal">
-              <span className="text-xs text-zinc-500 font-bold tracking-[0.3em] uppercase font-sans">
-                Interactive Installation
-              </span>
-              <h1 className="editorial-title text-5xl sm:text-7xl md:text-8xl mt-6 text-white font-bold uppercase tracking-tight leading-none">
-                The Pre-Written Map
-              </h1>
-              <h2 className="editorial-title text-2xl sm:text-3xl mt-4 text-zinc-300 font-medium tracking-wide italic">
-                Finding the Self Within the System
-              </h2>
-            </ViewportReveal>
-
-            <ViewportReveal id="hero-cta" delay={0.2}>
-              {/* Hidden Master Audio Element */}
-              <audio 
-                id="master-audio" 
-                ref={masterAudioRef}
-                src="/audio/cpt_narration_master.m4a" 
-                preload="auto"
-                onEnded={() => setIsMasterAudioPlaying(false)}
-                onPlay={() => setIsMasterAudioPlaying(true)}
-                onPause={() => setIsMasterAudioPlaying(false)}
-              />
-
-              <div className="mt-12 flex flex-col items-center gap-6">
-                <div className="flex items-center gap-4">
-                  <button
-                    onClick={() => {
-                      if (!isMasterAudioPlaying) {
-                        toggleMasterAudio();
-                      }
-                      document.getElementById("act-I-section")?.scrollIntoView({ behavior: "smooth" });
-                      setTimeout(() => document.getElementById("play-btn-act-1")?.click(), 800);
-                    }}
-                    className="group flex items-center gap-3 py-4 px-8 rounded-full border border-white/20 bg-white/5 hover:bg-white/10 backdrop-blur-md text-sm text-white uppercase tracking-[0.2em] font-sans font-semibold transition-all duration-300 cursor-pointer"
-                  >
-                    <PlayCircle className="w-5 h-5 text-zinc-300 group-hover:text-white transition-colors" />
-                    Begin the Story
-                  </button>
-
-                  <div className="flex items-center gap-2 p-2 rounded-full border border-white/10 bg-white/5 backdrop-blur-md">
-                    <button 
-                      onClick={toggleMasterAudio}
-                      className="p-2 rounded-full hover:bg-white/10 text-zinc-300 hover:text-white transition-colors"
-                      aria-label="Play/Pause Master Narration"
-                    >
-                      {isMasterAudioPlaying ? <PauseCircle className="w-5 h-5" /> : <PlayCircle className="w-5 h-5" />}
-                    </button>
-                    <button 
-                      onClick={resetMasterAudio}
-                      className="p-2 rounded-full hover:bg-white/10 text-zinc-300 hover:text-white transition-colors"
-                      aria-label="Reset Master Narration"
-                    >
-                      <RotateCcw className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <motion.div
-                  animate={{ y: [0, 8, 0] }}
-                  transition={{ repeat: Infinity, duration: 2, ease: "easeInOut" }}
-                  className="mt-6 text-zinc-600 cursor-pointer flex flex-col items-center gap-2 hover:text-zinc-400 transition-colors"
-                  onClick={() => document.getElementById("act-I-section")?.scrollIntoView({ behavior: "smooth" })}
+        {/* Mobile Navigation Dropdown */}
+        {mobileMenuOpen && (
+          <div className="md:hidden bg-slate-900 border-b border-slate-800 transition-all duration-300">
+            <div className="px-4 pt-2 pb-6 space-y-2 flex flex-col">
+              {(["home", "impact", "reach", "solutions"] as const).map(tab => (
+                <button
+                  key={tab}
+                  onClick={() => navigateTo(tab)}
+                  className={`px-4 py-3 rounded-xl text-left text-sm font-medium uppercase tracking-wider transition-all ${
+                    activeTab === tab 
+                      ? "bg-slate-800/80 text-lime-400 border-l-4 border-lime-400 pl-3" 
+                      : "text-slate-400 hover:bg-slate-800/40"
+                  }`}
                 >
-                  <span className="text-[10px] uppercase tracking-widest font-bold font-sans">Scroll to Begin</span>
-                  <ArrowDown size={14} />
-                </motion.div>
-              </div>
-            </ViewportReveal>
+                  {tab === "home" ? "Home & Overview" : tab === "impact" ? "Environmental Impact" : tab === "reach" ? "Global Reach" : "Health & Solutions"}
+                </button>
+              ))}
+            </div>
           </div>
-        </section>
+        )}
+      </header>
 
-        {/* ── NEW: SPLIT PATH COMPARISON SLIDER ── */}
-        <SplitPathSlider />
+      {/* Main Content Layout */}
+      <main className="flex-grow">
+        
+        {/* SECTION 1: HOME & OVERVIEW */}
+        {activeTab === "home" && (
+          <section className="min-h-[calc(100vh-5rem)] py-12 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto flex flex-col justify-center animate-fade-in">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              
+              {/* Info Column */}
+              <div className="lg:col-span-6 space-y-6">
+                <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/10 border border-red-500/20 text-red-400 text-xs font-semibold tracking-wider uppercase">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping"></span>
+                  Overview
+                </div>
+                <h1 className="font-display font-bold text-4xl sm:text-5xl md:text-6xl text-white tracking-tight leading-none">
+                  Precipitation <br/>
+                  <span className="bg-gradient-to-r from-red-400 to-orange-500 bg-clip-text text-transparent">Altered by Pollution</span>
+                </h1>
+                <p className="text-slate-300 text-lg leading-relaxed font-light">
+                  Acid rain is a type of precipitation, like rain, snow, and fog, that becomes too acidic because of pollution in the atmosphere. Normal rain is slightly acidic already (about pH 5.6), but acid rain can drop below <strong className="text-red-400 font-medium">pH 4</strong>, which is <strong className="text-white font-medium">10 times more acidic</strong> and much more harmful to the environment.
+                </p>
+                
+                {/* Cause and Chemistry cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4">
+                  <div className="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 transition-all duration-300">
+                    <h3 className="font-display font-semibold text-white mb-2 flex items-center gap-2">
+                      <span className="text-xl">🏭</span> The Cause
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      It is mainly caused by gases released from factories, vehicles, and power plants burning fossil fuels. These gases mix with water and oxygen in the atmosphere and create acids that fall back to Earth.
+                    </p>
+                  </div>
+                  <div className="p-5 rounded-2xl bg-slate-900/50 border border-slate-800 hover:border-slate-700 transition-all duration-300">
+                    <h3 className="font-display font-semibold text-white mb-2 flex items-center gap-2">
+                      <span className="text-xl">🧪</span> Chemical Formation
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Acid rain forms when sulfur dioxide (SO₂) and nitrogen oxides (NOₓ) mix with water vapor in clouds and turn into sulfuric and nitric acid.
+                    </p>
+                  </div>
+                </div>
 
-        {/* ── ACT 1 ── */}
-        <section
-          id="act-I-section"
-          className="relative w-full py-40 border-b border-white/5 bg-gradient-to-b from-[#121212] to-[#1C1C1E]"
-        >
-          <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-20 items-start">
-
-            {/* Text Column */}
-            <div className="col-span-1 md:col-span-6 flex flex-col gap-8 sticky top-40">
-              <ViewportReveal id="act-1-text">
-                <div className="glass-panel p-8 sm:p-10 flex flex-col gap-6 backdrop-blur-md border border-white/10 rounded-2xl bg-[#1C1C1E]/60">
+                {/* Formulas block */}
+                <div className="p-4 rounded-xl bg-slate-950/80 border border-slate-800/60 font-mono text-xs text-center flex flex-col md:flex-row justify-around items-center gap-2">
                   <div>
-                    <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-sans font-bold">Act I</span>
-                    <h2 className="editorial-title text-3xl sm:text-4xl text-white font-medium mt-1">
-                      The Illusion of the Horizon
-                    </h2>
+                    <span className="text-slate-500">Sulfur Dioxide + Water:</span>
+                    <span className="block text-orange-400 text-sm font-semibold mt-1">SO₂ + H₂O → H₂SO₃ / H₂SO₄</span>
                   </div>
-
-                  <SectionProgress sectionId="act-I-section" />
-
-                  <StageMarker text="This is the part of the journey where I thought I was choosing everything, but I was really just following the map handed to me." />
-
-                  <blockquote className="border-l-2 border-white/20 pl-5 py-1 italic font-serif text-zinc-200 text-xl leading-relaxed">
-                    <TypewriterText text="Every journey starts in the fog." speed={30} />
-                  </blockquote>
-
-                  <p className="text-base text-zinc-400 font-sans leading-[1.6]">
-                    When I was younger, I didn't really think about where I was going. My life was mostly built around expectations I didn't question. I just followed the rules, listened to what adults told me, and accepted whatever labels were given to me by my school or my parents. We are told we are special, but we don't realize that schools and systems often care more about what we can produce or achieve than who we actually are. In Grade 9, I picked all the hardest academic courses because that's what I was 'supposed' to do, without ever asking if it was what I actually wanted. Looking back, I see how much of my own life has been spent following templates provided by institutions instead of making my own choices from the day I started.
-                  </p>
-
-                  <ExpandableText content="Act 1 is all about the beginning of life where we are blind to how the world works. In the book Never Let Me Go, the clones at Hailsham think they are living a normal childhood, but they are actually being raised for a dark purpose they have no control over. This section shows how we all start out following a pre-written map made by society before we grow up enough to question it." />
-
-                  <div className="mt-2 rounded-xl bg-black/20 border border-white/5 audio-player">
-                    <AudioOrchestrator actIndex={1} title="Act I Ambient Drone" />
-                  </div>
-                </div>
-              </ViewportReveal>
-            </div>
-
-            {/* Media Column */}
-            <div className="col-span-1 md:col-span-6 flex flex-col gap-6">
-              <div className="h-[500px] rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("Cinematic_mm_film_style_A_s.mp4")}>
-                <MediaAsset
-                  id="Cinematic_mm_film_style_A_s.mp4"
-                  type="video"
-                  src="/videos/Cinematic_mm_film_style_A_s.mp4"
-                  alt="Institutional Facade Video Loop"
-                  title="Act I Video"
-                />
-              </div>
-              <div className="h-60 rounded-xl overflow-hidden border border-white/10 mt-4 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_4006")}>
-                <MediaAsset
-                  id="IMG_4006"
-                  type="image"
-                  src="/images/IMG_4006.jpg"
-                  alt="Predetermined Pathway"
-                  title="IMG_4006"
-                  aspectRatio="h-full w-full object-cover"
-                />
-              </div>
-              <div className="h-60 rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_4023")}>
-                <MediaAsset
-                  id="IMG_4023"
-                  type="image"
-                  src="/images/IMG_4023.jpg"
-                  alt="Institutional Ledgers"
-                  title="IMG_4023"
-                  aspectRatio="h-full w-full object-cover"
-                />
-              </div>
-              <InterplayCaption text="The blurred, foggy background and path lines in Act I represent that phase of life where I thought I was choosing everything, but I was really just blindly moving along a pre-written map." />
-              <ClickPrompt />
-            </div>
-
-          </div>
-        </section>
-
-        {/* ── ACT 2 ── */}
-        <section
-          id="act-II-section"
-          className="relative w-full py-40 border-b border-white/5 bg-[#1C1C1E]"
-        >
-          <div className="w-full max-w-7xl mx-auto px-6 sm:px-12 grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-20 items-center">
-
-            {/* Media Column (left) */}
-            <div className="col-span-1 md:col-span-6 flex flex-col gap-6 order-2 md:order-1">
-              <div className="h-64 sm:h-[380px] rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("High_end_cinematic_macro_cinem.mp4")}>
-                <MediaAsset
-                  id="High_end_cinematic_macro_cinem.mp4"
-                  type="video"
-                  src="/videos/High_end_cinematic_macro_cinem.mp4"
-                  alt="Fracture Animation"
-                  title="Act II Video"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="aspect-square rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_4013")}>
-                  <MediaAsset
-                    id="IMG_4013"
-                    type="image"
-                    src="/images/IMG_4013.jpg"
-                    alt="Shadowed Identity"
-                    title="IMG_4013"
-                    aspectRatio="h-full w-full object-cover"
-                  />
-                </div>
-                <div className="aspect-square rounded-xl overflow-hidden border border-white/10 mt-10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("image0")}>
-                  <MediaAsset
-                    id="image0"
-                    type="image"
-                    src="/images/image0.jpg"
-                    alt="Entrapment Portals"
-                    title="image0"
-                    aspectRatio="h-full w-full object-cover"
-                  />
-                </div>
-              </div>
-              <InterplayCaption text="The sharp, cold visuals and the dark, off-center reflection in this section matter—they represent the exact feeling of looking at your student dashboard or a spreadsheet and feeling like you've been turned into a number." />
-              <ClickPrompt />
-            </div>
-
-            {/* Text Column (right) */}
-            <div className="col-span-1 md:col-span-6 flex flex-col gap-8 order-1 md:order-2 sticky top-40">
-              <ViewportReveal id="act-2-text">
-                <div className="glass-panel p-8 sm:p-10 flex flex-col gap-6 backdrop-blur-md border border-white/10 rounded-2xl bg-[#121212]/60">
+                  <div className="h-px w-full md:h-8 md:w-px bg-slate-800"></div>
                   <div>
-                    <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-sans font-bold">Act II</span>
-                    <h2 className="editorial-title text-4xl sm:text-5xl text-white font-medium leading-tight mt-1">
-                      The Cold Mirror
-                    </h2>
-                  </div>
-
-                  <SectionProgress sectionId="act-II-section" />
-
-                  <StageMarker text="This is where the journey turns cold—when I finally see how the system sees me." />
-
-                  <h3 className="editorial-title text-xl text-zinc-300 italic">
-                    <TypewriterText
-                      text="It is the exact moment you walk past a mirror you have seen every single day, but suddenly you notice something completely different."
-                      speed={20}
-                    />
-                  </h3>
-
-                  <p className="text-base text-zinc-400 font-sans leading-[1.6]">
-                    Growing up hits you hard when you finally realize how the outside world actually sees you. It's like looking into a mirror you've used your whole life, but suddenly noticing a completely different, uncomfortable reflection. You realize the world doesn't always see you as an individual with your own goals. Sometimes, it feels like institutions just view you as a resource or a replaceable part of a bigger machine. I remember looking at my student dashboard and feeling like I was just another number in a spreadsheet, where the system only cared about my grades, not how I was actually doing. Realizing that your life and choices have been quietly decided by a system you never picked is a really heavy thing to deal with. Sadly, most people only realize how valuable their freedom was after the chance to change their destination has already passed. Waking up to how things actually work is a frustrating realization, but it is the first real step to figuring out who you are.
-                  </p>
-
-                  <ExpandableText content="Act 2 focuses on the turning point of the project: the shock of self-awareness. It represents the painful moment when the main characters in the book, and people in the real world, finally see through the illusions they were told as kids. It is about the loss of innocence and the heavy feeling of finding out you are trapped inside a system." />
-
-                  <div className="mt-2 rounded-xl bg-black/20 border border-white/5 audio-player">
-                    <AudioOrchestrator actIndex={2} title="Act II Ambient Drone" />
+                    <span className="text-slate-500">Nitrogen Oxides + Water:</span>
+                    <span className="block text-lime-400 text-sm font-semibold mt-1">NOₓ + H₂O → HNO₃</span>
                   </div>
                 </div>
-              </ViewportReveal>
+              </div>
+
+              {/* pH slider column */}
+              <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-slate-900/40 backdrop-blur-md border border-slate-800 relative overflow-hidden flex flex-col">
+                <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900/20 to-transparent pointer-events-none"></div>
+                
+                <div className="relative z-10 space-y-6 flex-grow flex flex-col">
+                  <div className="flex justify-between items-center">
+                    <h2 className="font-display font-bold text-xl text-white">Interactive pH Laboratory</h2>
+                    <span className="text-[10px] tracking-widest font-mono uppercase text-slate-500 flex items-center gap-1">
+                      <Activity className="w-3.5 h-3.5 text-red-400 animate-pulse" /> Slider Active
+                    </span>
+                  </div>
+
+                  {/* Chamber readout */}
+                  <div className={`p-6 rounded-2xl border text-center transition-all duration-500 flex flex-col items-center justify-center h-48 ${phStyles.bg}`}>
+                    <div className="relative w-full h-20 bg-slate-950/80 rounded-xl overflow-hidden border border-white/5 mb-3 flex items-center justify-center">
+                      
+                      {/* Floating ions simulation wrapper */}
+                      <div className="absolute inset-0 pointer-events-none opacity-80 overflow-hidden">
+                        {phIons.map(ion => (
+                          <div 
+                            key={ion.id} 
+                            className={`absolute bottom-0 rounded-full pointer-events-none animate-float-up ${
+                              ph < 5.6 
+                                ? "bg-gradient-to-t from-red-500/40 to-transparent" 
+                                : ph > 6.0 
+                                ? "bg-gradient-to-t from-blue-500/30 to-transparent" 
+                                : "bg-gradient-to-t from-teal-500/30 to-transparent"
+                            }`}
+                            style={{
+                              width: `${ion.size}px`,
+                              height: `${ion.size}px`,
+                              left: `${ion.left}%`,
+                              animationDelay: `${ion.delay}s`,
+                              animationDuration: `${ion.duration}s`,
+                              transform: `translateX(${ion.randX}px)`,
+                              animationName: "floatUp",
+                              animationIterationCount: "infinite",
+                              animationTimingFunction: "linear"
+                            }}
+                          />
+                        ))}
+                      </div>
+
+                      <span className="relative z-10 font-mono text-2xl font-bold tracking-tight text-white flex items-baseline gap-1">
+                        pH <span className="text-4xl text-white">{ph.toFixed(1)}</span>
+                      </span>
+                    </div>
+
+                    <h4 className="font-display font-semibold text-base text-slate-100">{phStyles.title}</h4>
+                    <p className="text-xs text-slate-400 mt-1 max-w-sm">{phStyles.desc}</p>
+                  </div>
+
+                  {/* Range Slider */}
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-xs font-mono font-medium">
+                      <span className="text-red-400">Highly Acidic (pH 1.0)</span>
+                      <span className="text-slate-400">Neutral (pH 7.0)</span>
+                      <span className="text-blue-400">Alkaline (pH 14.0)</span>
+                    </div>
+                    
+                    <input 
+                      type="range" 
+                      min="1.0" 
+                      max="14.0" 
+                      step="0.1" 
+                      value={ph}
+                      onChange={(e) => setPh(parseFloat(e.target.value))}
+                      className="w-full h-2 bg-gradient-to-r from-red-500 via-lime-400 to-blue-600 rounded-lg appearance-none cursor-pointer focus:outline-none accent-slate-100"
+                    />
+
+                    {/* Pre-defined Benchmarks */}
+                    <div className="grid grid-cols-4 gap-2 pt-2">
+                      {[
+                        { val: 3.5, label: "Acid Rain", color: "hover:border-red-500/30 text-red-400" },
+                        { val: 5.6, label: "Normal Rain", color: "hover:border-lime-400/30 text-lime-400" },
+                        { val: 7.0, label: "Pure Water", color: "hover:border-slate-700 text-slate-300" },
+                        { val: 10.0, label: "Alkaline", color: "hover:border-blue-500/30 text-blue-400" }
+                      ].map(mark => (
+                        <button 
+                          key={mark.val} 
+                          onClick={() => setPh(mark.val)} 
+                          className={`p-2 rounded-lg bg-slate-950/60 hover:bg-slate-950 border border-slate-800 transition-all text-center ${mark.color}`}
+                        >
+                          <span className="block font-mono text-xs font-bold">{mark.val.toFixed(1)}</span>
+                          <span className="text-[9px] text-slate-500 uppercase tracking-tight">{mark.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Comparisons note */}
+                  {ph < 5.6 ? (
+                    <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800/80 flex items-start gap-3 transition-opacity duration-300">
+                      <AlertTriangle className="w-5 h-5 text-orange-400 shrink-0 mt-0.5" />
+                      <div>
+                        <h5 className="text-xs font-semibold text-slate-200">
+                          Warning: High Acid Level ({intensity >= 10 ? `${Math.round(intensity)}x` : intensity.toFixed(1)}x times more acidic)
+                        </h5>
+                        <p className="text-[11px] text-slate-400 leading-normal mt-0.5">
+                          Compared to normal precipitation (pH 5.6), this level of acidity is {intensity >= 10 ? `${Math.round(intensity)}x` : intensity.toFixed(1)}x times more concentrated. Acid rain damages fish gills and soil structure.
+                        </p>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="p-4 rounded-xl bg-slate-950/40 border border-slate-800/80 flex items-center gap-3 transition-opacity duration-300 opacity-60">
+                      <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0" />
+                      <p className="text-[11px] text-slate-400 leading-normal">
+                        Precipitation in this range holds safe hydrogen ion concentrations, permitting healthy biological growth in lakes and soils.
+                      </p>
+                    </div>
+                  )}
+
+                </div>
+              </div>
+
+            </div>
+          </section>
+        )}
+
+        {/* SECTION 2: ENVIRONMENTAL IMPACT */}
+        {activeTab === "impact" && (
+          <section className="py-12 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto animate-fade-in">
+            <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
+              <span className="px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold tracking-wider uppercase">Consequences</span>
+              <h2 className="font-display font-bold text-3xl sm:text-4xl md:text-5xl text-white">Environmental Destruction</h2>
+              <p className="text-slate-400 text-base leading-relaxed">
+                Acid rain has far-reaching effects on our biosphere, fundamentally disrupting water chemistry, damaging soils, and triggering a collapse in biodiversity.
+              </p>
             </div>
 
-          </div>
-        </section>
+            {/* Core Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+              
+              {/* Card 1: Aquatic */}
+              <div className="group p-8 rounded-3xl bg-slate-900/30 border border-slate-800/80 hover:border-red-500/20 transition-all duration-500 hover:-translate-y-1 relative overflow-hidden flex flex-col justify-between">
+                <div className="absolute inset-0 bg-gradient-to-b from-blue-900/5 to-transparent pointer-events-none"></div>
+                <div className="space-y-4 relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-2xl">🐟</div>
+                  <h3 className="font-display font-bold text-xl text-white">Aquatic Ecosystems</h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Acid rain lowers the pH levels of lakes, rivers, and streams, making the water too acidic for many organisms to survive. Fish are often the first animals affected in lakes because even small changes in pH can damage their gills and body systems.
+                  </p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    Fish eggs may not hatch properly, and some fish species can die. Frogs and insects are also affected, disrupting food chains and entire freshwater biomes.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-red-400">
+                  <span>Vulnerability: Severe</span>
+                  <span>pH Limit: ~5.0</span>
+                </div>
+              </div>
 
-        {/* ── ACT 3 ── */}
-        <section
-          id="act-III-section"
-          className="relative w-full py-40 bg-gradient-to-t from-[#121212] to-[#1C1C1E]"
-        >
-          <div className="w-full max-w-5xl mx-auto px-6">
-            <ViewportReveal id="act-3-center">
-              <div className="glass-panel p-10 sm:p-16 flex flex-col items-center text-center gap-10 backdrop-blur-md border border-white/10 rounded-2xl bg-[#1C1C1E]/60">
+              {/* Card 2: Forests */}
+              <div className="group p-8 rounded-3xl bg-slate-900/30 border border-slate-800/80 hover:border-orange-500/20 transition-all duration-500 hover:-translate-y-1 relative overflow-hidden flex flex-col justify-between">
+                <div className="absolute inset-0 bg-gradient-to-b from-emerald-900/5 to-transparent pointer-events-none"></div>
+                <div className="space-y-4 relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-2xl">🌲</div>
+                  <h3 className="font-display font-bold text-xl text-white">Forest & Soil Damage</h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Acid rain damages forests by removing important nutrients such as calcium and magnesium from the soil. Without these nutrients, trees become weaker, slowing down forest growth even if trees don’t die right away.
+                  </p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    This leaves trees more vulnerable to disease, insects, and harsh weather. It can also release aluminum into the soil, which is highly toxic to plant roots.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-orange-400">
+                  <span>Vulnerability: Moderate</span>
+                  <span>Soil Leaching: Active</span>
+                </div>
+              </div>
 
-                <div className="flex flex-col items-center gap-4 w-full">
-                  <span className="text-[10px] text-zinc-500 uppercase tracking-widest font-sans font-bold">Act III</span>
-                  <h2 className="editorial-title text-4xl sm:text-6xl text-white font-medium">
-                    Protecting the Mind
-                  </h2>
-                  <SectionProgress sectionId="act-III-section" />
-                  <StageMarker text="Here, the journey moves inward. Even if the system controls my path, it doesn't own my mind." />
+              {/* Card 3: Biodiversity */}
+              <div className="group p-8 rounded-3xl bg-slate-900/30 border border-slate-800/80 hover:border-purple-500/20 transition-all duration-500 hover:-translate-y-1 relative overflow-hidden flex flex-col justify-between">
+                <div className="absolute inset-0 bg-gradient-to-b from-purple-900/5 to-transparent pointer-events-none"></div>
+                <div className="space-y-4 relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-2xl">🦋</div>
+                  <h3 className="font-display font-bold text-xl text-white">Biodiversity Decline</h3>
+                  <p className="text-slate-300 text-sm leading-relaxed">
+                    Many animals depend on healthy forests, lakes, and rivers to survive. When acid rain damages these environments, animals lose food sources and habitats.
+                  </p>
+                  <p className="text-slate-400 text-xs leading-relaxed">
+                    As ecosystems become more acidic, biodiversity decreases because some species cannot survive the chemical changes and nutritional starvation.
+                  </p>
+                </div>
+                <div className="mt-6 pt-4 border-t border-slate-800/60 flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-purple-400">
+                  <span>Vulnerability: Critical</span>
+                  <span>Ecosystem Loss: High</span>
+                </div>
+              </div>
+
+            </div>
+
+            {/* Split Comparison Simulator */}
+            <div className="mt-16 p-8 rounded-3xl bg-slate-900/20 border border-slate-800 flex flex-col lg:flex-row gap-8 items-center">
+              <div className="lg:w-1/2 space-y-4">
+                <h3 className="font-display font-bold text-2xl text-white">Visualizing Ecosystem Decay</h3>
+                <p className="text-slate-300 text-sm leading-relaxed">
+                  Drag the comparison slider below to inspect the visual contrast between a pristine, healthy landscape (pH 6.5) and one degraded by heavy acid rain deposition (pH 3.5).
+                </p>
+                
+                <div className="p-4 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2">
+                  <div className="flex justify-between text-xs text-slate-400 font-mono">
+                    <span>Healthy State:</span>
+                    <span className="text-emerald-400 font-bold">Lush foliage, thriving fish, rich nutrients</span>
+                  </div>
+                  <div className="flex justify-between text-xs text-slate-400 font-mono">
+                    <span>Acidified State:</span>
+                    <span className="text-red-400 font-bold">Barren soils, dying trees, lifeless lakes</span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:w-1/2 w-full flex flex-col items-center justify-center space-y-4">
+                {/* Visual splits */}
+                <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+                  {/* Healthy base */}
+                  <div className="absolute inset-0 bg-gradient-to-r from-emerald-950/70 via-emerald-900/40 to-slate-950 flex flex-col justify-between p-6">
+                    <span className="px-2.5 py-1 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-bold tracking-wider uppercase w-max">Ecosystem: Healthy</span>
+                    <div className="text-slate-200">
+                      <span className="text-3xl block">🌲🌲🦆🐠</span>
+                      <span className="text-xs text-emerald-400 mt-1 block">pH 6.5 - Balanced</span>
+                    </div>
+                  </div>
+
+                  {/* Acid Overlay */}
+                  <div 
+                    className="absolute inset-y-0 right-0 bg-gradient-to-l from-rose-950/90 via-slate-950/95 to-slate-900 flex flex-col justify-between p-6 text-right border-l border-red-500/30"
+                    style={{ width: `${100 - ecoSlider}%` }}
+                  >
+                    <span className="px-2.5 py-1 rounded bg-red-500/20 text-red-400 text-[10px] font-bold tracking-wider uppercase w-max ml-auto">Ecosystem: Damaged</span>
+                    <div className="text-slate-400">
+                      <span className="text-3xl block">🍂💀🪨🪱</span>
+                      <span className="text-xs text-red-400 mt-1 block">pH 3.5 - Acidified</span>
+                    </div>
+                  </div>
+
+                  {/* Slider bar indicator */}
+                  <div 
+                    className="absolute inset-y-0 w-1 bg-lime-400 cursor-ew-resize pointer-events-none"
+                    style={{ left: `${ecoSlider}%` }}
+                  >
+                    <div className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-6 h-6 rounded-full bg-slate-950 border border-lime-400 flex items-center justify-center text-[10px]">↔️</div>
+                  </div>
                 </div>
 
-                {/* Centerpiece Video */}
-                <div className="w-full h-64 sm:h-[480px] rounded-xl overflow-hidden border border-white/10 relative cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_3986.MP4")}>
-                  <MediaAsset
-                    id="IMG_3986.MP4"
-                    type="video"
-                    src="/videos/IMG_3986.MP4"
-                    alt="Two hands drifting apart"
-                    title="Act III Video"
+                <div className="w-full space-y-2">
+                  <label className="text-xs text-slate-500 font-mono block">Ecosystem Health Balance Slider</label>
+                  <input 
+                    type="range" 
+                    min="0" 
+                    max="100" 
+                    value={ecoSlider} 
+                    onChange={(e) => setEcoSlider(parseInt(e.target.value))}
+                    className="w-full h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-lime-400"
                   />
                 </div>
+              </div>
+            </div>
+          </section>
+        )}
 
-                {/* Two images beneath */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 w-full">
-                  <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_4012")}>
-                    <MediaAsset
-                      id="IMG_4012"
-                      type="image"
-                      src="/images/IMG_4012.jpg"
-                      alt="Hand squeezing a key"
-                      title="IMG_4012"
-                      aspectRatio="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="aspect-[4/3] rounded-xl overflow-hidden border border-white/10 cursor-pointer transition-transform hover:scale-[1.01]" onClick={() => openAssetModal("IMG_4024")}>
-                    <MediaAsset
-                      id="IMG_4024"
-                      type="image"
-                      src="/images/IMG_4024.jpg"
-                      alt="Person looking through window screen"
-                      title="IMG_4024"
-                      aspectRatio="h-full w-full object-cover"
-                    />
-                  </div>
-                </div>
-
-                <div className="w-full flex flex-col items-center">
-                  <InterplayCaption text="The warm, resolved sound in Act III shows the shift to protecting the sanctuary of my mind." />
-                  <ClickPrompt />
-                </div>
-
-                <blockquote className="border-l-2 border-white/20 pl-5 py-1 italic font-serif text-zinc-200 text-xl leading-relaxed text-left max-w-3xl mt-4">
-                  <TypewriterText
-                    text="So, how do you keep moving forward when you know you cannot change the final destination?"
-                    speed={35}
-                  />
-                </blockquote>
-
-                <p className="text-lg text-zinc-300 font-sans leading-[1.6] max-w-3xl text-left">
-                  I’ve learned that there's no point in looking back with bitterness or trying to fight things I can't change. I have to accept where I started. My background sets up my first steps, but it doesn't have to dictate where my thoughts go. When outside forces have total control over our physical lives, our internal thoughts and choices become our only true safe haven. For me, the only thing I can truly control is how I treat my family, my friends, and the athletes I work with, even if the school system controls my schedule and my future. We have to build our own meaning out of our relationships and our memories. Even if outside systems get to dictate my schedule or where I have to be physically, my inner mind is the one space where I am completely free. By accepting our history but refusing to let it ruin our ability to care for others, we save our internal freedom.
+        {/* SECTION 3: GLOBAL & REGIONAL REACH */}
+        {activeTab === "reach" && (
+          <section className="py-12 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto animate-fade-in">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+              
+              {/* Text context column */}
+              <div className="lg:col-span-6 space-y-6">
+                <span className="px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-xs font-semibold tracking-wider uppercase">Global Reach</span>
+                <h2 className="font-display font-bold text-3xl sm:text-4xl md:text-5xl text-white">Transboundary Threat</h2>
+                <p className="text-slate-300 text-base leading-relaxed">
+                  Acid rain is a serious global and regional environmental issue. Pollution can travel long distances through the air, meaning some acid rain in Canada comes from pollution created in the United States. Wind and weather systems push harmful gases across national borders.
                 </p>
 
-                <ExpandableText content="Act 3 is about finding peace and taking back your power from within. Even though the characters in Never Let Me Go don't change their medical fate, they choose to spend their remaining time loving each other and remembering Hailsham. This section shows that when you can't change the system outside, you find freedom by protecting your own heart and your memories." />
+                {/* Details list */}
+                <div className="space-y-4">
+                  <div className="p-5 rounded-2xl bg-slate-900/40 border border-slate-800">
+                    <h3 className="font-display font-semibold text-white mb-2 flex items-center gap-2">
+                      🍁 Canadian Context
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Acid rain is a serious environmental issue in Canada, especially in areas like Ontario, Quebec, and Atlantic Canada. Pollution from factories, vehicles, and power plants releases SO₂ and NOₓ into the atmosphere, which later return to Earth as acid rain.
+                    </p>
+                  </div>
 
-                <div className="w-full max-w-sm audio-player">
-                  <AudioOrchestrator actIndex={3} title="Act III Resolved Octave" />
+                  <div className="p-5 rounded-2xl bg-slate-900/40 border border-slate-800">
+                    <h3 className="font-display font-semibold text-white mb-2 flex items-center gap-2">
+                      🌍 Global Perspective
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Acid rain affects many countries around the world, especially places with large amounts of industrial pollution and fossil fuel use. Countries such as China, India, the United States, and parts of Europe experience acid rain because of heavy emissions.
+                    </p>
+                  </div>
+
+                  <div className="p-5 rounded-2xl bg-slate-900/40 border border-slate-800">
+                    <h3 className="font-display font-semibold text-white mb-2 flex items-center gap-2">
+                      📉 Long-term Outlook
+                    </h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Over time, acid rain can weaken ecosystems and reduce biodiversity around the planet. Forests may struggle to grow, lakes can lose fish populations, and soil quality may decrease, causing long-term damage.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Wind simulator column */}
+              <div className="lg:col-span-6 p-6 sm:p-8 rounded-3xl bg-slate-900/40 backdrop-blur-md border border-slate-800 relative overflow-hidden flex flex-col justify-between">
+                <div className="absolute inset-0 bg-gradient-to-tr from-slate-950 via-slate-900/10 to-transparent pointer-events-none"></div>
+                
+                <div className="relative z-10 space-y-6">
+                  <div className="flex justify-between items-center">
+                    <h3 className="font-display font-bold text-lg text-white">Atmospheric Wind & Border Simulator</h3>
+                    <span className="text-[9px] tracking-widest font-mono uppercase text-slate-500">Transboundary Current</span>
+                  </div>
+
+                  <p className="text-xs text-slate-400 leading-relaxed">
+                    Simulate transboundary pollution. Select a wind speed below to observe how SO₂ and NOₓ emissions from USA industrial power corridors cross boundaries into Canadian forestry zones.
+                  </p>
+
+                  {/* Simulator chamber */}
+                  <div className="relative h-60 bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden p-4 flex flex-col justify-between">
+                    
+                    {/* Streaks container */}
+                    <div className="absolute inset-0 opacity-40 pointer-events-none overflow-hidden">
+                      {windStreaks.map(streak => (
+                        <div 
+                          key={streak.id}
+                          className="absolute left-0 height-[2px] bg-gradient-to-r from-transparent via-lime-400 to-transparent pointer-events-none"
+                          style={{
+                            top: `${streak.top}%`,
+                            width: `${streak.width}px`,
+                            height: "2px",
+                            animationName: "windFlow",
+                            animationPlayState: "running",
+                            animationIterationCount: "infinite",
+                            animationTimingFunction: "linear",
+                            animationDelay: `${streak.delay}s`,
+                            animationDuration: `${streak.duration}s`,
+                            transform: `translateY(${streak.randY}px)`,
+                          }}
+                        />
+                      ))}
+                    </div>
+
+                    {/* Borders */}
+                    <div className="absolute inset-x-0 top-1/2 h-0.5 border-t border-dashed border-slate-700 flex items-center justify-between px-4 z-10 pointer-events-none">
+                      <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest bg-slate-950 px-2 py-0.5 rounded border border-slate-850">USA Industrial Core (Source)</span>
+                      <span className="text-[9px] font-mono text-slate-500 uppercase tracking-widest bg-slate-950 px-2 py-0.5 rounded border border-slate-850">Canada Border</span>
+                    </div>
+
+                    <div className="self-start relative z-10 flex flex-col items-center">
+                      <div className="text-3xl animate-pulse">🏭🏭</div>
+                      <span className="text-[9px] font-mono text-slate-400">Emissions Release</span>
+                    </div>
+
+                    <div className="self-end relative z-10 flex flex-col items-end">
+                      <span className="text-[9px] font-mono text-slate-450">Canadian Forests Target</span>
+                      <div className={`text-3xl transition-all duration-500 ${
+                        windStrength === "none" ? "text-emerald-400" : windStrength === "moderate" ? "text-yellow-500" : "text-red-400"
+                      }`}>
+                        {windStrength === "none" ? "🌲🍁🌲" : windStrength === "moderate" ? "🍂🍁🌲" : "💀🪨💀"}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Buttons */}
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      { key: "none", label: "🛑 Calm (No Wind)" },
+                      { key: "moderate", label: "💨 Moderate Wind" },
+                      { key: "gale", label: "🌪️ Gale Winds" }
+                    ].map(opt => (
+                      <button
+                        key={opt.key}
+                        onClick={() => setWindStrength(opt.key as any)}
+                        className={`py-2.5 rounded-xl border text-xs font-semibold transition-all ${
+                          windStrength === opt.key 
+                            ? "bg-slate-800 border-lime-400 text-lime-400" 
+                            : "bg-slate-950 border-slate-800 text-slate-400 hover:text-white"
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Readout */}
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs font-mono">
+                    <span className="text-slate-500">Simulation Status:</span>
+                    <span className={`font-bold ${
+                      windStrength === "none" ? "text-emerald-400" : windStrength === "moderate" ? "text-yellow-500" : "text-red-500"
+                    }`}>
+                      {windStrength === "none" 
+                        ? "Calm - Pollutants accumulate locally" 
+                        : windStrength === "moderate" 
+                        ? "Active - Pollutants traveling cross-border" 
+                        : "Severe - Heavy acidic deposition into Canada"}
+                    </span>
+                  </div>
+
+                </div>
+              </div>
+
+            </div>
+          </section>
+        )}
+
+        {/* SECTION 4: HUMAN HEALTH & SOLUTIONS */}
+        {activeTab === "solutions" && (
+          <section className="py-12 md:py-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto animate-fade-in">
+            <div className="text-center max-w-3xl mx-auto space-y-4 mb-16">
+              <span className="px-3 py-1 rounded-full bg-lime-400/10 border border-lime-400/20 text-lime-400 text-xs font-semibold tracking-wider uppercase">Recovery</span>
+              <h2 className="font-display font-bold text-3xl sm:text-4xl md:text-5xl text-white">Health Risks & Solutions</h2>
+              <p className="text-slate-400 text-base leading-relaxed">
+                Even though acid rain does not burn human skin directly, the atmospheric pollution that causes it presents severe respiratory threats to humanity.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+              
+              {/* Solutions Text */}
+              <div className="lg:col-span-7 space-y-6">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                  
+                  <div className="p-6 rounded-2xl bg-slate-900/30 border border-slate-800 space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-red-500/10 border border-red-500/20 flex items-center justify-center text-xl">🫁</div>
+                    <h3 className="font-display font-bold text-white text-lg">Human Health Risks</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Sulfur dioxide (SO₂) and nitrogen oxides (NOₓ) pollute the air and can damage the respiratory system. Breathing polluted air may cause coughing, shortness of breath, and lung irritation, especially for vulnerable children and the elderly.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-slate-900/30 border border-slate-800 space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-xl">🏛️</div>
+                    <h3 className="font-display font-bold text-white text-lg">Government Actions</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Governments are working to reduce the pollution that causes acid rain. Many countries have created laws that limit the amount of SO₂ and NOₓ released by factories, vehicles, and power plants. Cleaner fuels and better air filters also help.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-slate-900/30 border border-slate-800 space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-lime-400/10 border border-lime-400/20 flex items-center justify-center text-xl">☀️</div>
+                    <h3 className="font-display font-bold text-white text-lg">Renewable Energy Focus</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      One of the best ways to reduce acid rain is by using renewable energy instead of burning fossil fuels. Renewable energy sources such as solar, wind, and hydroelectric power produce electricity without releasing large amounts of harmful gases.
+                    </p>
+                  </div>
+
+                  <div className="p-6 rounded-2xl bg-slate-900/30 border border-slate-800 space-y-3">
+                    <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-xl">⚡</div>
+                    <h3 className="font-display font-bold text-white text-lg">Solar & EVs</h3>
+                    <p className="text-xs text-slate-400 leading-relaxed">
+                      Solar panels capture sunlight to create electricity without releasing harmful gases. Electric vehicles and public transportation lower the amount of nitrogen oxides released into the air from gasoline and diesel engines.
+                    </p>
+                  </div>
+
+                </div>
+              </div>
+
+              {/* Interactive Switcher */}
+              <div className="lg:col-span-5 p-6 sm:p-8 rounded-3xl bg-slate-900/40 backdrop-blur-md border border-slate-800 space-y-6">
+                <div className="flex justify-between items-center">
+                  <h3 className="font-display font-bold text-lg text-white">Ecosystem Energy Toggler</h3>
+                  <span className="text-[9px] tracking-widest font-mono uppercase text-slate-500">Infrastructure Switch</span>
                 </div>
 
-              </div>
-            </ViewportReveal>
-          </div>
-        </section>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Toggle between fossil fuel dependency and clean energy infrastructure to observe the visual environmental transition.
+                </p>
 
-        {/* ── PHOTO CAROUSEL ── */}
-        <section className="relative w-full py-20 bg-[#121212] flex items-center justify-center">
-          <div className="w-full max-w-7xl mx-auto px-6 sm:px-12">
-            <PhotoCarousel />
-          </div>
-        </section>
+                {/* Sky chamber */}
+                <div className={`relative h-64 rounded-2xl overflow-hidden border transition-all duration-1000 p-6 flex flex-col justify-between ${
+                  energySource === "fossil" 
+                    ? "border-red-950/80 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-950" 
+                    : "border-emerald-950/80 bg-gradient-to-b from-slate-900 via-emerald-950/15 to-emerald-900/10"
+                }`}>
+                  
+                  {/* Sky particles overlay */}
+                  <div className="absolute inset-0 pointer-events-none opacity-60 overflow-hidden">
+                    {skyParticles.map(p => (
+                      p.type === "smoke" ? (
+                        <div
+                          key={p.id}
+                          className="absolute bottom-[-20px] rounded-full pointer-events-none bg-slate-700/25 blur-xl animate-smoke-rise"
+                          style={{
+                            width: `${p.size}px`,
+                            height: `${p.size}px`,
+                            left: `${p.left}%`,
+                            animationDelay: `${p.delay}s`,
+                            animationDuration: `${p.duration}s`,
+                            transform: `translateX(${p.randX}px)`,
+                            animationName: "smokeRise",
+                            animationIterationCount: "infinite",
+                            animationTimingFunction: "ease-out"
+                          }}
+                        />
+                      ) : (
+                        <div
+                          key={p.id}
+                          className="absolute bottom-[-20px] pointer-events-none text-emerald-400/40 select-none animate-leaf-float text-sm"
+                          style={{
+                            left: `${p.left}%`,
+                            animationDelay: `${p.delay}s`,
+                            animationDuration: `${p.duration}s`,
+                            transform: `translateX(${p.randX}px)`,
+                            animationName: "leafFloat",
+                            animationIterationCount: "infinite",
+                            animationTimingFunction: "linear"
+                          }}
+                        >
+                          🍃
+                        </div>
+                      )
+                    ))}
+                  </div>
+
+                  <div className="relative z-10 flex justify-between items-start">
+                    <span className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider ${
+                      energySource === "fossil" 
+                        ? "bg-red-950/85 border border-red-500/25 text-red-400" 
+                        : "bg-emerald-950/85 border border-emerald-500/25 text-emerald-400"
+                    }`}>
+                      {energySource === "fossil" ? "Acid Precipitation" : "Normal Precipitation"}
+                    </span>
+                    <span className="text-2xl animate-bounce">
+                      {energySource === "fossil" ? "🌧️⛈️" : "🌦️"}
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 text-center py-4">
+                    <span className={`text-6xl block transition-all duration-700 select-none ${
+                      energySource === "fossil" ? "animate-pulse" : "hover:rotate-45"
+                    }`}>
+                      {energySource === "fossil" ? "🌫️💨" : "☀️🪁"}
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 flex justify-between items-end">
+                    <div className="text-left">
+                      <span className="text-[10px] block font-mono text-slate-400 uppercase">Power Source:</span>
+                      <span className="font-semibold text-xs text-white">
+                        {energySource === "fossil" ? "Coal & Petrol Vehicles" : "Solar, Wind & EVs"}
+                      </span>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-[10px] block font-mono text-slate-400 uppercase">Rain pH:</span>
+                      <span className={`font-bold text-sm ${energySource === "fossil" ? "text-red-400" : "text-emerald-400"}`}>
+                        {energySource === "fossil" ? "pH 3.8 (Highly Acidic)" : "pH 5.6 (Normal Rain)"}
+                      </span>
+                    </div>
+                  </div>
+
+                </div>
+
+                {/* Buttons */}
+                <div className="grid grid-cols-2 gap-4">
+                  <button
+                    onClick={() => setEnergySource("fossil")}
+                    className={`py-3 rounded-2xl border transition-all text-xs font-semibold tracking-wider uppercase flex items-center justify-center gap-2 ${
+                      energySource === "fossil" 
+                        ? "border-red-500/40 bg-red-950/20 text-red-400 shadow-[0_0_15px_rgba(239,68,68,0.15)]" 
+                        : "border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-400"
+                    }`}
+                  >
+                    <span>🏭</span> Fossil Fuels
+                  </button>
+                  <button
+                    onClick={() => setEnergySource("clean")}
+                    className={`py-3 rounded-2xl border transition-all text-xs font-semibold tracking-wider uppercase flex items-center justify-center gap-2 ${
+                      energySource === "clean" 
+                        ? "border-emerald-500/40 bg-emerald-950/20 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.15)]" 
+                        : "border-slate-800 bg-slate-950 hover:bg-slate-900 text-slate-400"
+                    }`}
+                  >
+                    <span>☀️</span> Renewable Energy
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </section>
+        )}
 
       </main>
 
-      <footer className="relative z-10 w-full py-12 text-center border-t border-white/5 bg-[#121212]">
-        <p className="text-[10px] text-zinc-600 tracking-wide font-sans px-6">
-          This interactive multimedia installation was built using Next.js, styled with Tailwind CSS, and animated using Framer Motion to explore text-to-world structural connections.
-        </p>
+      {/* Footer */}
+      <footer className="bg-slate-950 border-t border-slate-900 py-12">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-4">
+          <p className="font-display font-medium text-slate-400 text-sm tracking-wide">
+            Acid Rain Interactive Portal &copy; 2026. Built with Next.js & Tailwind CSS.
+          </p>
+          <p className="text-xs text-slate-600 max-w-lg mx-auto leading-relaxed">
+            An educational project exploring atmospheric pollution, its transboundary impact on forests and waterways, and paths toward healing our biosphere using modern clean energy technologies.
+          </p>
+        </div>
       </footer>
 
-      <ContextModal
-        isOpen={selectedAsset !== null}
-        onClose={() => setSelectedAsset(null)}
-        assetId={selectedAsset?.id || ""}
-        assetTitle={selectedAsset?.title || ""}
-        rationale={selectedAsset?.rationale || ""}
-        mediaType={selectedAsset?.mediaType || "image"}
-        mediaSrc={selectedAsset?.mediaSrc || ""}
-      />
+      {/* Custom Global Animation Injector for Keyframes */}
+      <style jsx global>{`
+        @keyframes floatUp {
+          0% {
+            transform: translateY(120%) translateX(0) scale(0.8);
+            opacity: 0;
+          }
+          10% { opacity: 0.6; }
+          90% { opacity: 0.6; }
+          100% {
+            transform: translateY(-20%) translateX(var(--random-x, 20px)) scale(1.1);
+            opacity: 0;
+          }
+        }
+        @keyframes windFlow {
+          0% {
+            transform: translateX(-100%) translateY(0);
+            opacity: 0;
+          }
+          10% { opacity: 0.5; }
+          90% { opacity: 0.5; }
+          100% {
+            transform: translateX(600px) translateY(20px);
+            opacity: 0;
+          }
+        }
+        @keyframes smokeRise {
+          0% {
+            transform: translateY(100px) translateX(0) scale(1);
+            opacity: 0;
+          }
+          20% { opacity: 0.35; }
+          100% {
+            transform: translateY(-200px) translateX(30px) scale(2.5);
+            opacity: 0;
+          }
+        }
+        @keyframes leafFloat {
+          0% {
+            transform: translateY(200px) rotate(0deg) translateX(0);
+            opacity: 0;
+          }
+          20% { opacity: 0.5; }
+          100% {
+            transform: translateY(-100px) rotate(360deg) translateX(-30px);
+            opacity: 0;
+          }
+        }
+      `}</style>
     </div>
   );
 }
